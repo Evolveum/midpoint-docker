@@ -231,6 +231,8 @@ get_port() {
 }
 
 # setup YAML function (not saved into any file)
+# MP_SET_midpoint_repository_initialize=true and MP_SET_midpoint_audit_initialize=true (midPoint 4.12+)
+# are passed to midPoint, which then creates its database schema on startup, and data_init does nothing.
 get_docker_compose() {
 cat <<EOF
 services:
@@ -249,6 +251,9 @@ services:
     image: ${midPoint_image_name}:${midPoint_image_prefix}${midPoint_image_ver}
     command: >
       bash -c "
+      if [ \"\$\${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"\$\${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
+      echo 'midPoint initializes its database on startup, skipping data_init.' ; exit 0 ;
+      fi ;
       cd /opt/midpoint ;
       bin/midpoint.sh init-native ;
       echo ' - - - - - - ' ;
@@ -267,6 +272,8 @@ services:
       - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
       - MP_SET_midpoint_repository_database=postgresql
       - MP_INIT_CFG=/opt/midpoint/var
+      - MP_SET_midpoint_repository_initialize
+      - MP_SET_midpoint_audit_initialize
     networks:
       - net
     volumes:
@@ -289,6 +296,8 @@ services:
       - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
       - MP_SET_midpoint_repository_database=postgresql
       $( [ -n "$midPoint_init_pwd" ] && echo "- MP_SET_midpoint_administrator_initialPassword=${midPoint_init_pwd}" )
+      - MP_SET_midpoint_repository_initialize
+      - MP_SET_midpoint_audit_initialize
       - MP_UNSET_midpoint_repository_hibernateHbm2ddl=1
       - MP_NO_ENV_COMPAT=1
     networks:

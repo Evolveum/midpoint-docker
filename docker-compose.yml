@@ -4,6 +4,11 @@
 # ./build.sh, set MP_IMAGE, e.g.:
 #     MP_IMAGE=midpoint:latest-alpine docker compose up
 # Otherwise pick a published tag via MP_VER (default: latest).
+#
+# midPoint 4.12 and newer can create its database schema on startup. Set both variables below to true
+# to use it; the data_init container then ends without doing anything:
+#     MP_SET_midpoint_repository_initialize=true MP_SET_midpoint_audit_initialize=true docker compose up
+# Without them, data_init creates the schema (required for midPoint 4.11 and older).
 
 services:
   midpoint_data:
@@ -21,6 +26,9 @@ services:
     image: ${MP_IMAGE:-evolveum/midpoint:${MP_VER:-latest}-alpine}
     command: >
       bash -c "
+      if [ \"$${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"$${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
+      echo 'midPoint initializes its database on startup, skipping data_init.' ; exit 0 ;
+      fi ;
       cd /opt/midpoint ;
       bin/midpoint.sh init-native ;
       echo ' - - - - - - ' ;
@@ -39,6 +47,8 @@ services:
      - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
      - MP_SET_midpoint_repository_database=postgresql
      - MP_INIT_CFG=/opt/midpoint/var
+     - MP_SET_midpoint_repository_initialize
+     - MP_SET_midpoint_audit_initialize
     networks:
      - net
     volumes:
@@ -59,6 +69,8 @@ services:
      - MP_SET_midpoint_repository_jdbcPassword=db.secret.pw.007
      - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
      - MP_SET_midpoint_repository_database=postgresql
+     - MP_SET_midpoint_repository_initialize
+     - MP_SET_midpoint_audit_initialize
      - MP_UNSET_midpoint_repository_hibernateHbm2ddl=1
      - MP_NO_ENV_COMPAT=1
     networks:
