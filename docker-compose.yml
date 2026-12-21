@@ -6,9 +6,10 @@
 # Otherwise pick a published tag via MP_VER (default: latest).
 #
 # midPoint 4.12 and newer can create its database schema on startup. Set both variables below to true
-# to use it; the data_init container then ends without doing anything:
+# to use it; the data_init container then only prepares config.xml and the keystore certificates
+# (midpoint.sh init-native) and skips creating the schema:
 #     MP_SET_midpoint_repository_initialize=true MP_SET_midpoint_audit_initialize=true docker compose up
-# Without them, data_init creates the schema (required for midPoint 4.11 and older).
+# Without them, data_init also creates the schema (required for midPoint 4.11 and older).
 
 services:
   midpoint_data:
@@ -26,11 +27,11 @@ services:
     image: ${MP_IMAGE:-evolveum/midpoint:${MP_VER:-latest}-alpine}
     command: >
       bash -c "
-      if [ \"$${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"$${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
-      echo 'midPoint initializes its database on startup, skipping data_init.' ; exit 0 ;
-      fi ;
       cd /opt/midpoint ;
       bin/midpoint.sh init-native ;
+      if [ \"$${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"$${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
+      echo 'midPoint initializes its database on startup, skipping database init.' ; exit 0 ;
+      fi ;
       echo ' - - - - - - ' ;
       bin/ninja.sh -B info >/dev/null 2>/tmp/ninja.log ;
       grep -q \"ERROR\" /tmp/ninja.log && (

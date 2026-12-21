@@ -38,7 +38,8 @@ docker compose up
 
 By default the `data_init` container creates the database schema before midPoint starts.
 midPoint 4.12 and newer can create the schema itself on the first start.
-To use that, set both `MP_SET_midpoint_repository_initialize` and `MP_SET_midpoint_audit_initialize` to `true`: they are passed to midPoint, and `data_init` then ends without doing anything.
+To use that, set both `MP_SET_midpoint_repository_initialize` and `MP_SET_midpoint_audit_initialize` to `true`: they are passed to midPoint, and `data_init` then skips creating the schema.
+`data_init` still runs `midpoint.sh init-native`, which prepares `config.xml` and imports the bundled Let's Encrypt root certificates into the keystore.
 This works with the compose file and with the quickstart helper:
 
 [source,bash]

@@ -232,7 +232,8 @@ get_port() {
 
 # setup YAML function (not saved into any file)
 # MP_SET_midpoint_repository_initialize=true and MP_SET_midpoint_audit_initialize=true (midPoint 4.12+)
-# are passed to midPoint, which then creates its database schema on startup, and data_init does nothing.
+# are passed to midPoint, which then creates its database schema on startup; data_init then only runs
+# midpoint.sh init-native (config.xml, keystore certificates) and skips creating the schema.
 get_docker_compose() {
 cat <<EOF
 services:
@@ -251,11 +252,11 @@ services:
     image: ${midPoint_image_name}:${midPoint_image_prefix}${midPoint_image_ver}
     command: >
       bash -c "
-      if [ \"\$\${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"\$\${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
-      echo 'midPoint initializes its database on startup, skipping data_init.' ; exit 0 ;
-      fi ;
       cd /opt/midpoint ;
       bin/midpoint.sh init-native ;
+      if [ \"\$\${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"\$\${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
+      echo 'midPoint initializes its database on startup, skipping database init.' ; exit 0 ;
+      fi ;
       echo ' - - - - - - ' ;
       bin/ninja.sh -B info >/dev/null 2>/tmp/ninja.log ;
       grep -q \"ERROR\" /tmp/ninja.log && (
