@@ -231,8 +231,8 @@ get_port() {
 }
 
 # setup YAML function (not saved into any file)
-# MP_SET_midpoint_repository_initialize=true and MP_SET_midpoint_audit_initialize=true (midPoint 4.12+)
-# are passed to midPoint, which then creates its database schema on startup; data_init then only runs
+# MP_DB_AUTO_INIT=true (midPoint 4.12+) sets midpoint.repository.initialize and midpoint.audit.initialize
+# to true, so midPoint creates its database schema on startup; data_init then only runs
 # midpoint.sh init-native (config.xml, keystore certificates) and skips creating the schema.
 get_docker_compose() {
 cat <<EOF
@@ -254,7 +254,7 @@ services:
       bash -c "
       cd /opt/midpoint ;
       bin/midpoint.sh init-native ;
-      if [ \"\$\${MP_SET_midpoint_repository_initialize:-}\" = true ] && [ \"\$\${MP_SET_midpoint_audit_initialize:-}\" = true ] ; then
+      if [ \"\$\${MP_DB_AUTO_INIT:-}\" = true ] ; then
       echo 'midPoint initializes its database on startup, skipping database init.' ; exit 0 ;
       fi ;
       echo ' - - - - - - ' ;
@@ -273,8 +273,7 @@ services:
       - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
       - MP_SET_midpoint_repository_database=postgresql
       - MP_INIT_CFG=/opt/midpoint/var
-      - MP_SET_midpoint_repository_initialize
-      - MP_SET_midpoint_audit_initialize
+      - MP_DB_AUTO_INIT=${MP_DB_AUTO_INIT:-false}
     networks:
       - net
     volumes:
@@ -297,8 +296,8 @@ services:
       - MP_SET_midpoint_repository_jdbcUrl=jdbc:postgresql://midpoint_data:5432/midpoint
       - MP_SET_midpoint_repository_database=postgresql
       $( [ -n "$midPoint_init_pwd" ] && echo "- MP_SET_midpoint_administrator_initialPassword=${midPoint_init_pwd}" )
-      - MP_SET_midpoint_repository_initialize
-      - MP_SET_midpoint_audit_initialize
+      - MP_SET_midpoint_repository_initialize=${MP_DB_AUTO_INIT:-false}
+      - MP_SET_midpoint_audit_initialize=${MP_DB_AUTO_INIT:-false}
       - MP_UNSET_midpoint_repository_hibernateHbm2ddl=1
       - MP_NO_ENV_COMPAT=1
     networks:
